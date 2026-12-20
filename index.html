@@ -1,315 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>IoT Monitoring M13</title>
 
 <style>
-  #monitoring {
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
     font-family: Arial, sans-serif;
     background: #f1f5f9;
-    padding: 25px;
-    border-radius: 15px;
     color: #1e293b;
-    margin: 20px auto;
+}
+
+.container {
     max-width: 1100px;
-  }
+    margin: auto;
+    padding: 30px 20px;
+}
 
-  #monitoring h1 {
-    text-align: center;
-    color: #0f172a;
-  }
+h1, h2 {
+    margin-top: 0;
+}
 
-  .monitor-grid {
+.subtitle {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+.panel {
+    background: white;
+    padding: 25px;
+    margin-bottom: 20px;
+    border-radius: 15px;
+    box-shadow: 0 3px 15px #0000000a;
+}
+
+.grid {
     display: grid;
     grid-template-columns:
-      repeat(auto-fit, minmax(200px, 1fr));
+        repeat(auto-fit, minmax(190px, 1fr));
     gap: 20px;
-    margin-top: 25px;
-  }
+    margin-bottom: 20px;
+}
 
-  .monitor-card {
+.card {
     background: white;
-    border-radius: 12px;
     padding: 25px;
+    border-radius: 15px;
     text-align: center;
-    box-shadow: 0 4px 15px #00000010;
-  }
+}
 
-  .monitor-value {
+.value {
     font-size: 32px;
     font-weight: bold;
-    color: #2563eb;
     margin-top: 15px;
-  }
+}
 
-  #monitor-status,
-  #monitor-update {
-    text-align: center;
-    margin-top: 20px;
-  }
-
-  #monitor-login {
-    text-align: center;
-    margin: 20px;
-  }
-
-  #monitor-login input,
-  #monitor-login button {
-    padding: 10px;
-    margin: 5px;
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
-  }
+    border-radius: 7px;
+}
 
-  #monitor-login button {
+button {
     background: #2563eb;
     color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
     cursor: pointer;
-  }
+    margin: 5px 0;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.status {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.green {
+    color: #16a34a;
+}
+
+.red {
+    color: #dc2626;
+}
+
+.orange {
+    color: #d97706;
+}
+
+.blue {
+    color: #2563eb;
+}
+
+small {
+    color: #64748b;
+}
+
+[hidden] {
+    display: none !important;
+}
+
 </style>
+</head>
 
-<section id="monitoring">
+<body>
 
-  <h1>IoT Monitoring Dashboard</h1>
+<div class="container">
 
-  <p style="text-align:center">
-    ESP32 - DHT22 - PIR - LDR
-  </p>
+    <h1>IoT Monitoring Dashboard</h1>
 
-  <form id="monitor-login">
+    <p class="subtitle">
+        PRAKTIK TASK 3 M13 |
+        ESP32 - DHT22 - PIR - LDR
+    </p>
 
-    <input
-      id="monitor-email"
-      type="email"
-      placeholder="Email Firebase"
-      required
-    >
+    <!-- FIREBASE LOGIN -->
 
-    <input
-      id="monitor-password"
-      type="password"
-      placeholder="Password Firebase"
-      required
-    >
+    <div class="panel">
 
-    <button type="submit">Connect</button>
+        <h2>Firebase Authentication</h2>
 
-  </form>
+        <form id="loginForm">
 
-  <p id="monitor-status">
-    Menunggu koneksi Firebase...
-  </p>
+            <input
+                type="email"
+                id="email"
+                placeholder="Email Firebase"
+                required
+            >
 
-  <div class="monitor-grid">
+            <input
+                type="password"
+                id="password"
+                placeholder="Password Firebase"
+                required
+            >
 
-    <div class="monitor-card">
-      <h3>Suhu</h3>
-      <div class="monitor-value" id="monitor-suhu">
-        -- °C
-      </div>
+            <button id="loginBtn" type="submit">
+                Connect Firebase
+            </button>
+
+        </form>
+
+        <button id="logoutBtn" hidden>
+            Logout
+        </button>
+
+        <p class="status" id="authStatus">
+            Belum terhubung
+        </p>
+
     </div>
 
-    <div class="monitor-card">
-      <h3>Kelembapan</h3>
-      <div class="monitor-value" id="monitor-humidity">
-        -- %
-      </div>
+    <!-- SENSOR DASHBOARD -->
+
+    <div class="grid">
+
+        <div class="card">
+            <h3>Suhu</h3>
+            <div class="value orange" id="suhu">
+                -- °C
+            </div>
+            <small>DHT22</small>
+        </div>
+
+        <div class="card">
+            <h3>Kelembapan</h3>
+            <div class="value blue" id="kelembapan">
+                -- %
+            </div>
+            <small>DHT22</small>
+        </div>
+
+        <div class="card">
+            <h3>Cahaya</h3>
+            <div class="value orange" id="cahaya">
+                -- %
+            </div>
+            <small>LDR - Intensitas Relatif</small>
+        </div>
+
+        <div class="card">
+            <h3>Gerakan</h3>
+            <div class="value green" id="gerakan">
+                --
+            </div>
+            <small>PIR Sensor</small>
+        </div>
+
+        <div class="card">
+            <h3>LDR Raw</h3>
+            <div class="value" id="ldr">
+                --
+            </div>
+            <small>ADC 0 - 4095</small>
+        </div>
+
     </div>
 
-    <div class="monitor-card">
-      <h3>Intensitas Cahaya</h3>
-      <div class="monitor-value" id="monitor-light">
-        -- %
-      </div>
+    <div class="panel">
+
+        <p id="databaseStatus">
+            Firebase: Offline
+        </p>
+
+        <p id="sensorStatus">
+            Menunggu data ESP32
+        </p>
+
+        <p id="lastUpdate">
+            Last update: --
+        </p>
+
+        <small>
+            Database Path: M13/task3/monitoring
+        </small>
+
     </div>
 
-    <div class="monitor-card">
-      <h3>Deteksi Gerakan</h3>
-      <div class="monitor-value" id="monitor-motion">
-        --
-      </div>
+    <!-- BROWSER BRIDGE -->
+
+    <div class="panel">
+
+        <h2>Browser Bridge</h2>
+
+        <p>
+            Gunakan jika Wokwi mengalami SSL error
+            atau ECONNRESET saat mengakses Firebase.
+        </p>
+
+        <input
+            type="text"
+            id="bridgeKey"
+            placeholder="Bridge Key"
+            autocomplete="off"
+            spellcheck="false"
+        >
+
+        <button id="generateKey">
+            Buat Kunci
+        </button>
+
+        <button id="copyKey">
+            Copy Kunci
+        </button>
+
+        <button id="startBridge" disabled>
+            Start Bridge
+        </button>
+
+        <button id="stopBridge" disabled>
+            Stop Bridge
+        </button>
+
+        <p class="status" id="bridgeStatus">
+            Bridge belum aktif
+        </p>
+
     </div>
 
-    <div class="monitor-card">
-      <h3>LDR Raw</h3>
-      <div class="monitor-value" id="monitor-ldr">
-        --
-      </div>
-    </div>
-
-  </div>
-
-  <p id="monitor-update">
-    Last update: --
-  </p>
-
-</section>
+</div>
 
 <script type="module">
 
-  import { initializeApp }
-  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 
-  import {
-    getDatabase,
-    ref,
-    onValue
-  }
-  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-
-  import {
+import {
     getAuth,
     signInWithEmailAndPassword,
+    signOut,
     setPersistence,
-    inMemoryPersistence
-  }
-  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    inMemoryPersistence,
+    onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-  // FIREBASE CONFIG
-  const firebaseConfig = {
+import {
+    getDatabase,
+    ref,
+    onValue,
+    update,
+    serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
-    apiKey: "AIzaSyCPG1ntAS4jhwylP5Jc1pS3g9wrjcGBzcw",
+// FIREBASE CONFIG
 
-    authDomain: "latihan-m013.firebaseapp.com",
+const firebaseConfig = {
+
+    apiKey:
+        "AIzaSyCPG1ntAS4jhwylP5Jc1pS3g9wrjcGBzcw",
+
+    authDomain:
+        "latihan-m013.firebaseapp.com",
 
     databaseURL:
-      "https://latihan-m013-default-rtdb.asia-southeast1.firebasedatabase.app",
+        "https://latihan-m013-default-rtdb.asia-southeast1.firebasedatabase.app",
 
-    projectId: "latihan-m013"
+    projectId:
+        "latihan-m013"
 
-  };
+};
 
-  // INITIALIZE FIREBASE
-  const app = initializeApp(
-    firebaseConfig,
-    "task3-monitoring"
-  );
+const app = initializeApp(firebaseConfig);
 
-  const database = getDatabase(app);
+const auth = getAuth(app);
+const database = getDatabase(app);
 
-  const auth = getAuth(app);
+const $ = id => document.getElementById(id);
 
-  const getElement = id =>
-    document.getElementById(id);
+const sensorPath = "M13/task3/monitoring";
 
-  const status = getElement("monitor-status");
+let sensorListener = null;
+let connectionListener = null;
 
-  let unsubscribe = null;
+let firebaseOnline = false;
+let latestData = null;
+let listenerError = false;
 
-  function formatValue(value, unit) {
+let mqttClient = null;
+let bridgeGeneration = 0;
 
-    return typeof value === "number"
-      ? value.toFixed(1) + unit
-      : "--" + unit;
+// FORMAT SENSOR
 
-  }
+function formatValue(value, unit) {
 
-  // LOGIN FIREBASE
-  getElement("monitor-login")
-    .addEventListener("submit", async (event) => {
+    return Number.isFinite(value)
+        ? value.toFixed(1) + unit
+        : "--" + unit;
 
-      event.preventDefault();
+}
 
-      const email =
-        getElement("monitor-email").value;
+// DISPLAY DATA
 
-      const password =
-        getElement("monitor-password").value;
+function displayData(data) {
 
-      status.textContent = "Connecting Firebase...";
+    latestData = data;
 
-      try {
+    $("suhu").textContent =
+        formatValue(data?.suhu_c, " °C");
 
-        await setPersistence(
-          auth,
-          inMemoryPersistence
+    $("kelembapan").textContent =
+        formatValue(data?.kelembapan_persen, " %");
+
+    $("cahaya").textContent =
+        formatValue(data?.cahaya_persen, " %");
+
+    $("ldr").textContent =
+        data?.ldr_raw ?? "--";
+
+    $("gerakan").textContent =
+        data?.gerakan === 1
+        ? "Terdeteksi"
+        : data?.gerakan === 0
+        ? "Tidak Ada"
+        : "--";
+
+    $("gerakan").style.color =
+        data?.gerakan === 1
+        ? "#dc2626"
+        : "#16a34a";
+
+    $("lastUpdate").textContent =
+        "Last update: " +
+        (
+            Number.isFinite(data?.updated_at)
+            ? new Date(data.updated_at)
+                .toLocaleString("id-ID")
+            : "--"
         );
 
-        await signInWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+    refreshStatus();
 
-        status.textContent =
-          "Firebase Connected - Waiting for sensor data";
+}
 
-        status.style.color = "green";
+function refreshStatus() {
 
-        getElement("monitor-password").value = "";
+    if (!auth.currentUser || listenerError)
+        return;
 
-        // FIREBASE DATA PATH
-        const sensorRef = ref(
-          database,
-          "M13/task3/monitoring"
-        );
+    if (!firebaseOnline) {
 
-        if (unsubscribe) {
-          unsubscribe();
-        }
+        $("sensorStatus").textContent =
+            "Firebase belum terhubung";
 
-        // REALTIME MONITORING
-        unsubscribe = onValue(sensorRef, (snapshot) => {
+        return;
+    }
 
-          const data = snapshot.val();
+    if (!latestData) {
 
-          if (!data) {
+        $("sensorStatus").textContent =
+            "Menunggu data ESP32";
 
-            status.textContent =
-              "Menunggu data dari ESP32...";
+        return;
+    }
 
-            return;
+    const fresh =
+        Number.isFinite(latestData.updated_at) &&
+        Date.now() - latestData.updated_at < 15000;
 
-          }
+    $("sensorStatus").textContent =
+        fresh
+        ? "Realtime - Data diterima"
+        : "Data lama - Menunggu pembaruan";
 
-          status.textContent =
-            "Firebase Connected - Data Received";
+    $("sensorStatus").style.color =
+        fresh ? "#16a34a" : "#d97706";
 
-          getElement("monitor-suhu").textContent =
-            formatValue(data.suhu_c, " °C");
+}
 
-          getElement("monitor-humidity").textContent =
-            formatValue(data.kelembapan_persen, " %");
+setInterval(refreshStatus, 1000);
 
-          getElement("monitor-light").textContent =
-            formatValue(data.cahaya_persen, " %");
+// FIREBASE LOGIN
 
-          getElement("monitor-ldr").textContent =
-            data.ldr_raw ?? "--";
+$("loginForm").addEventListener(
+    "submit", async event => {
 
-          const motion = getElement("monitor-motion");
+        event.preventDefault();
 
-          motion.textContent = data.gerakan === 1
-            ? "Terdeteksi"
-            : "Tidak Ada";
+        $("loginBtn").disabled = true;
 
-          motion.style.color = data.gerakan === 1
-            ? "red"
-            : "green";
+        $("authStatus").textContent =
+            "Connecting Firebase...";
 
-          getElement("monitor-update").textContent =
-            "Last update: " +
-            (
-              typeof data.updated_at === "number"
-              ? new Date(data.updated_at)
-                  .toLocaleString("id-ID")
-              : "--"
+        try {
+
+            await setPersistence(
+                auth,
+                inMemoryPersistence
             );
 
-        }, (error) => {
+            await signInWithEmailAndPassword(
+                auth,
+                $("email").value.trim(),
+                $("password").value
+            );
 
-          status.textContent =
-            "Firebase error: " + error.message;
+            $("password").value = "";
 
-          status.style.color = "red";
+        } catch (error) {
 
-        });
+            $("authStatus").textContent =
+                "Login error: " + error.message;
 
-      } catch (error) {
+            $("authStatus").style.color = "red";
 
-        status.textContent =
-          "Login Failed: " + error.message;
+        } finally {
 
-        status.style.color = "red";
+            $("loginBtn").disabled = false;
 
-      }
+        }
+
+    }
+);
+
+// LOGOUT
+
+$("logoutBtn").onclick = async () => {
+
+    stopBridge();
+
+    await signOut(auth);
+
+};
+
+// FIREBASE REALTIME LISTENER
+
+onAuthStateChanged(auth, user => {
+
+    if (sensorListener)
+        sensorListener();
+
+    if (connectionListener)
+        connectionListener();
+
+    sensorListener = null;
+    connectionListener = null;
+
+    firebaseOnline = false;
+    listenerError = false;
+
+    if (!user) {
+
+        stopBridge();
+
+        displayData(null);
+
+        $("authStatus").textContent =
+            "Belum login";
+
+        $("sensorStatus").textContent =
+            "Menunggu login Firebase";
+
+        $("databaseStatus").textContent =
+            "Firebase: Offline";
+
+        $("loginForm").hidden = false;
+        $("logoutBtn").hidden = true;
+        $("startBridge").disabled = true;
+
+        return;
+
+    }
+
+    $("authStatus").textContent =
+        "Firebase login success";
+
+    $("authStatus").style.color = "green";
+
+    $("loginForm").hidden = true;
+    $("logoutBtn").hidden = false;
+    $("startBridge").disabled = false;
+
+    connectionListener = onValue(
+        ref(database, ".info/connected"),
+
+        snapshot => {
+
+            firebaseOnline =
+                snapshot.val() === true;
+
+            $("databaseStatus").textContent =
+                firebaseOnline
+                ? "Firebase: Online"
+                : "Firebase: Offline";
+
+            refreshStatus();
+
+        }
+    );
+
+    sensorListener = onValue(
+
+        ref(database, sensorPath),
+
+        snapshot => {
+
+            listenerError = false;
+
+            displayData(snapshot.val());
+
+        },
+
+        error => {
+
+            listenerError = true;
+
+            $("sensorStatus").textContent =
+                "Database error: " + error.message;
+
+        }
+
+    );
+
+});
+
+// BROWSER BRIDGE CONFIG
+
+const paths = {
+
+    praktek: "test/mqttfirebase",
+    task1: "test/mqttfirebase",
+    task2: "test/mqttfirebase",
+    task3: "M13/task3/monitoring"
+
+};
+
+const allowedFields = {
+
+    praktek: ["lampu"],
+
+    task1: [
+        "lampu",
+        "leds/merah",
+        "leds/hijau",
+        "leds/kuning"
+    ],
+
+    task2: [
+        "lampu",
+        "ultrasonic"
+    ],
+
+    task3: [
+        "suhu_c",
+        "kelembapan_persen",
+        "gerakan",
+        "status_gerakan",
+        "ldr_raw",
+        "cahaya_persen",
+        "updated_at"
+    ]
+
+};
+
+const encoder = new TextEncoder();
+
+function hex(bytes) {
+
+    return Array.from(
+        bytes,
+        value => value.toString(16).padStart(2, "0")
+    ).join("");
+
+}
+
+function unhex(value) {
+
+    return Uint8Array.from(
+        value.match(/../g),
+        byte => parseInt(byte, 16)
+    );
+
+}
+
+// GENERATE BRIDGE KEY
+
+$("generateKey").onclick = () => {
+
+    $("bridgeKey").value = hex(
+        crypto.getRandomValues(new Uint8Array(24))
+    );
+
+    $("bridgeStatus").textContent =
+        "Kunci berhasil dibuat";
+
+};
+
+// COPY BRIDGE KEY
+
+$("copyKey").onclick = async () => {
+
+    try {
+
+        await navigator.clipboard.writeText(
+            $("bridgeKey").value
+        );
+
+        $("bridgeStatus").textContent =
+            "Kunci berhasil disalin";
+
+    } catch (error) {
+
+        $("bridgeKey").select();
+
+        $("bridgeStatus").textContent =
+            "Tekan Ctrl+C untuk menyalin kunci";
+
+    }
+
+};
+
+// LOAD MQTT LIBRARY
+
+async function loadMQTT() {
+
+    if (window.mqtt)
+        return;
+
+    await new Promise((resolve, reject) => {
+
+        const script =
+            document.createElement("script");
+
+        script.src =
+            "https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js";
+
+        script.onload = resolve;
+
+        script.onerror = () =>
+            reject(new Error("MQTT library gagal dimuat"));
+
+        document.head.appendChild(script);
 
     });
 
+}
+
+// STOP BRIDGE
+
+function stopBridge() {
+
+    bridgeGeneration++;
+
+    if (mqttClient) {
+
+        mqttClient.end(true);
+
+        mqttClient = null;
+
+    }
+
+    $("startBridge").disabled = !auth.currentUser;
+    $("stopBridge").disabled = true;
+
+    $("bridgeStatus").textContent =
+        "Bridge tidak aktif";
+
+}
+
+$("stopBridge").onclick = stopBridge;
+
+// START BRIDGE
+
+$("startBridge").onclick = async () => {
+
+    if (!auth.currentUser)
+        return;
+
+    const key = $("bridgeKey").value.trim();
+
+    if (!/^[a-f0-9]{48}$/.test(key)) {
+
+        $("bridgeStatus").textContent =
+            "Klik Buat Kunci terlebih dahulu";
+
+        return;
+
+    }
+
+    stopBridge();
+
+    const generation = bridgeGeneration;
+
+    $("startBridge").disabled = true;
+    $("stopBridge").disabled = false;
+
+    $("bridgeStatus").textContent =
+        "Connecting Browser Bridge...";
+
+    try {
+
+        await loadMQTT();
+
+        const digest = hex(
+
+            new Uint8Array(
+
+                await crypto.subtle.digest(
+                    "SHA-256",
+                    encoder.encode(key)
+                )
+
+            )
+
+        ).slice(0, 24);
+
+        const signKey =
+            await crypto.subtle.importKey(
+
+                "raw",
+                encoder.encode(key),
+
+                {
+                    name: "HMAC",
+                    hash: "SHA-256"
+                },
+
+                false,
+                ["verify"]
+
+            );
+
+        if (generation !== bridgeGeneration)
+            return;
+
+        const prefix =
+            "m13/bridge/" + digest + "/";
+
+        mqttClient = window.mqtt.connect(
+
+            "wss://broker.hivemq.com:8884/mqtt",
+
+            {
+                clientId:
+                    "m13-web-" +
+                    hex(crypto.getRandomValues(
+                        new Uint8Array(6)
+                    )),
+
+                clean: true,
+                reconnectPeriod: 3000,
+                connectTimeout: 10000
+            }
+
+        );
+
+        const latestSeq = new Map();
+
+        let queue = Promise.resolve();
+
+        let pending = 0;
+
+        mqttClient.on("connect", () => {
+
+            if (generation !== bridgeGeneration)
+                return;
+
+            mqttClient.subscribe(
+                prefix + "+",
+                { qos: 1 },
+
+                error => {
+
+                    $("bridgeStatus").textContent =
+                        error
+                        ? "Subscribe error: " + error.message
+                        : "Bridge aktif - Jalankan Wokwi";
+
+                }
+
+            );
+
+        });
+
+        mqttClient.on("reconnect", () => {
+
+            if (generation === bridgeGeneration) {
+
+                $("bridgeStatus").textContent =
+                    "MQTT reconnecting...";
+
+            }
+
+        });
+
+        mqttClient.on("error", error => {
+
+            if (generation === bridgeGeneration) {
+
+                $("bridgeStatus").textContent =
+                    "MQTT error: " + error.message;
+
+            }
+
+        });
+
+        mqttClient.on("message", (topic, message) => {
+
+            if (
+                generation !== bridgeGeneration ||
+                !firebaseOnline ||
+                pending >= 20 ||
+                message.length > 8192
+            ) return;
+
+            const raw = message.toString();
+
+            pending++;
+
+            queue = queue.then(async () => {
+
+                if (
+                    generation !== bridgeGeneration ||
+                    !auth.currentUser ||
+                    !firebaseOnline
+                ) return;
+
+                if (!topic.startsWith(prefix))
+                    return;
+
+                const task =
+                    topic.slice(prefix.length);
+
+                if (!Object.hasOwn(paths, task))
+                    return;
+
+                const packet = JSON.parse(raw);
+
+                if (
+                    typeof packet.body !== "string" ||
+                    !/^[a-f0-9]{64}$/.test(packet.signature)
+                ) return;
+
+                const valid =
+                    await crypto.subtle.verify(
+
+                        "HMAC",
+                        signKey,
+                        unhex(packet.signature),
+                        encoder.encode(packet.body)
+
+                    );
+
+                if (!valid)
+                    return;
+
+                const data = JSON.parse(packet.body);
+
+                if (
+                    data.task !== task ||
+                    !/^[a-f0-9]{12}$/.test(data.boot) ||
+                    !Number.isSafeInteger(data.seq) ||
+                    data.seq < 1 ||
+                    !data.payload ||
+                    typeof data.payload !== "object" ||
+                    Array.isArray(data.payload)
+                ) return;
+
+                const fields = Object.keys(data.payload);
+
+                if (
+                    fields.some(
+                        field =>
+                            !allowedFields[task].includes(field)
+                    )
+                ) return;
+
+                const sequenceKey =
+                    task + ":" + data.boot;
+
+                if (
+                    data.seq <=
+                    (latestSeq.get(sequenceKey) || 0)
+                ) return;
+
+                if (task === "task3") {
+
+                    data.payload.updated_at =
+                        serverTimestamp();
+
+                }
+
+                if (
+                    generation !== bridgeGeneration ||
+                    !auth.currentUser ||
+                    !firebaseOnline
+                ) return;
+
+                await update(
+
+                    ref(database, paths[task]),
+
+                    data.payload
+
+                );
+
+                latestSeq.set(sequenceKey, data.seq);
+
+                if (generation === bridgeGeneration) {
+
+                    $("bridgeStatus").textContent =
+                        "Firebase updated: " + task +
+                        " | " +
+                        new Date().toLocaleTimeString("id-ID");
+
+                    $("bridgeStatus").style.color =
+                        "green";
+
+                }
+
+            }).catch(error => {
+
+                if (generation === bridgeGeneration) {
+
+                    $("bridgeStatus").textContent =
+                        "Bridge error: " + error.message;
+
+                }
+
+            }).finally(() => {
+
+                pending--;
+
+            });
+
+        });
+
+    } catch (error) {
+
+        if (generation === bridgeGeneration) {
+
+            stopBridge();
+
+            $("bridgeStatus").textContent =
+                "Bridge gagal: " + error.message;
+
+        }
+
+    }
+
+};
+
 </script>
+
+</body>
+</html>
