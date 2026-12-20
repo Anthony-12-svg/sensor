@@ -1,0 +1,315 @@
+
+<style>
+  #monitoring {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    padding: 25px;
+    border-radius: 15px;
+    color: #1e293b;
+    margin: 20px auto;
+    max-width: 1100px;
+  }
+
+  #monitoring h1 {
+    text-align: center;
+    color: #0f172a;
+  }
+
+  .monitor-grid {
+    display: grid;
+    grid-template-columns:
+      repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-top: 25px;
+  }
+
+  .monitor-card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    text-align: center;
+    box-shadow: 0 4px 15px #00000010;
+  }
+
+  .monitor-value {
+    font-size: 32px;
+    font-weight: bold;
+    color: #2563eb;
+    margin-top: 15px;
+  }
+
+  #monitor-status,
+  #monitor-update {
+    text-align: center;
+    margin-top: 20px;
+  }
+
+  #monitor-login {
+    text-align: center;
+    margin: 20px;
+  }
+
+  #monitor-login input,
+  #monitor-login button {
+    padding: 10px;
+    margin: 5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+
+  #monitor-login button {
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+  }
+</style>
+
+<section id="monitoring">
+
+  <h1>IoT Monitoring Dashboard</h1>
+
+  <p style="text-align:center">
+    ESP32 - DHT22 - PIR - LDR
+  </p>
+
+  <form id="monitor-login">
+
+    <input
+      id="monitor-email"
+      type="email"
+      placeholder="Email Firebase"
+      required
+    >
+
+    <input
+      id="monitor-password"
+      type="password"
+      placeholder="Password Firebase"
+      required
+    >
+
+    <button type="submit">Connect</button>
+
+  </form>
+
+  <p id="monitor-status">
+    Menunggu koneksi Firebase...
+  </p>
+
+  <div class="monitor-grid">
+
+    <div class="monitor-card">
+      <h3>Suhu</h3>
+      <div class="monitor-value" id="monitor-suhu">
+        -- °C
+      </div>
+    </div>
+
+    <div class="monitor-card">
+      <h3>Kelembapan</h3>
+      <div class="monitor-value" id="monitor-humidity">
+        -- %
+      </div>
+    </div>
+
+    <div class="monitor-card">
+      <h3>Intensitas Cahaya</h3>
+      <div class="monitor-value" id="monitor-light">
+        -- %
+      </div>
+    </div>
+
+    <div class="monitor-card">
+      <h3>Deteksi Gerakan</h3>
+      <div class="monitor-value" id="monitor-motion">
+        --
+      </div>
+    </div>
+
+    <div class="monitor-card">
+      <h3>LDR Raw</h3>
+      <div class="monitor-value" id="monitor-ldr">
+        --
+      </div>
+    </div>
+
+  </div>
+
+  <p id="monitor-update">
+    Last update: --
+  </p>
+
+</section>
+
+<script type="module">
+
+  import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+
+  import {
+    getDatabase,
+    ref,
+    onValue
+  }
+  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+  import {
+    getAuth,
+    signInWithEmailAndPassword,
+    setPersistence,
+    inMemoryPersistence
+  }
+  from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+  // FIREBASE CONFIG
+  const firebaseConfig = {
+
+    apiKey: "AIzaSyCPG1ntAS4jhwylP5Jc1pS3g9wrjcGBzcw",
+
+    authDomain: "latihan-m013.firebaseapp.com",
+
+    databaseURL:
+      "https://latihan-m013-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+    projectId: "latihan-m013"
+
+  };
+
+  // INITIALIZE FIREBASE
+  const app = initializeApp(
+    firebaseConfig,
+    "task3-monitoring"
+  );
+
+  const database = getDatabase(app);
+
+  const auth = getAuth(app);
+
+  const getElement = id =>
+    document.getElementById(id);
+
+  const status = getElement("monitor-status");
+
+  let unsubscribe = null;
+
+  function formatValue(value, unit) {
+
+    return typeof value === "number"
+      ? value.toFixed(1) + unit
+      : "--" + unit;
+
+  }
+
+  // LOGIN FIREBASE
+  getElement("monitor-login")
+    .addEventListener("submit", async (event) => {
+
+      event.preventDefault();
+
+      const email =
+        getElement("monitor-email").value;
+
+      const password =
+        getElement("monitor-password").value;
+
+      status.textContent = "Connecting Firebase...";
+
+      try {
+
+        await setPersistence(
+          auth,
+          inMemoryPersistence
+        );
+
+        await signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+        status.textContent =
+          "Firebase Connected - Waiting for sensor data";
+
+        status.style.color = "green";
+
+        getElement("monitor-password").value = "";
+
+        // FIREBASE DATA PATH
+        const sensorRef = ref(
+          database,
+          "test/mqttfirebase/monitoring"
+        );
+
+        if (unsubscribe) {
+          unsubscribe();
+        }
+
+        // REALTIME MONITORING
+        unsubscribe = onValue(sensorRef, (snapshot) => {
+
+          const data = snapshot.val();
+
+          if (!data) {
+
+            status.textContent =
+              "Menunggu data dari ESP32...";
+
+            return;
+
+          }
+
+          status.textContent =
+            "Firebase Connected - Data Received";
+
+          getElement("monitor-suhu").textContent =
+            formatValue(data.suhu_c, " °C");
+
+          getElement("monitor-humidity").textContent =
+            formatValue(data.kelembapan_persen, " %");
+
+          getElement("monitor-light").textContent =
+            formatValue(data.cahaya_persen, " %");
+
+          getElement("monitor-ldr").textContent =
+            data.ldr_raw ?? "--";
+
+          const motion = getElement("monitor-motion");
+
+          motion.textContent = data.gerakan === 1
+            ? "Terdeteksi"
+            : "Tidak Ada";
+
+          motion.style.color = data.gerakan === 1
+            ? "red"
+            : "green";
+
+          getElement("monitor-update").textContent =
+            "Last update: " +
+            (
+              typeof data.updated_at === "number"
+              ? new Date(data.updated_at)
+                  .toLocaleString("id-ID")
+              : "--"
+            );
+
+        }, (error) => {
+
+          status.textContent =
+            "Firebase error: " + error.message;
+
+          status.style.color = "red";
+
+        });
+
+      } catch (error) {
+
+        status.textContent =
+          "Login Failed: " + error.message;
+
+        status.style.color = "red";
+
+      }
+
+    });
+
+</script>
